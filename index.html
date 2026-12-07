@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MONSTER FIGHT — 怪獸港灣大亂鬥</title>
+<style>
+  :root { --c1: #7fb6ff; --c2: #ffc061; --ink: #f6efe4; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f14; font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; color: var(--ink); user-select: none; }
+  canvas { display: block; }
+  .hide { display: none !important; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #0d0f14; color: #ffb25a; font-size: 20px; letter-spacing: 3px; z-index: 50; }
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  .bars { position: absolute; top: 14px; left: 18px; right: 18px; display: grid; grid-template-columns: 1fr 110px 1fr; align-items: start; gap: 12px; }
+  .pl { display: flex; flex-direction: column; gap: 5px; }
+  .pl.r { align-items: flex-end; }
+  .name { font-weight: 800; font-size: 19px; letter-spacing: 2px; text-shadow: 0 2px 4px #000; }
+  .pl.l .name { color: var(--c1); } .pl.r .name { color: var(--c2); }
+  .hpbox { position: relative; width: 100%; height: 22px; background: #1b1b20; border: 2px solid #f3e5c8; border-radius: 4px; overflow: hidden; box-shadow: 0 3px 10px #0008; }
+  .pl.r .hpbox { transform: scaleX(-1); }
+  .lag { position: absolute; inset: 0 auto 0 0; background: #e8463a; width: 100%; }
+  .hp { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #ffe27a, #f2a51e 60%, #c97a10); width: 100%; transition: width .08s; }
+  .firebox { width: 62%; height: 8px; background: #1b1b20; border: 1px solid #887; border-radius: 3px; overflow: hidden; }
+  .pl.r .firebox { transform: scaleX(-1); }
+  .fire { height: 100%; width: 100%; background: #7a5a3a; }
+  .fire.ready { background: linear-gradient(90deg, #ff4d1a, #ffb23a, #fff2a0); box-shadow: 0 0 8px #ff8a2a; }
+  .spbox { position: relative; height: 12px; margin-top: 4px; background: rgba(0,0,0,.55); border: 1px solid #554; border-radius: 3px; overflow: hidden; width: 70%; }
+  .pl.r .spbox { margin-left: auto; }
+  .sp { height: 100%; width: 0%; background: linear-gradient(90deg, #6a3cff, #c070ff); transition: width .1s; }
+  .sp.one { background: linear-gradient(90deg, #ff9a1a, #ffe060); box-shadow: 0 0 10px #ffb030; }
+  .sp.two { background: linear-gradient(90deg, #ff3a1a, #ffd040, #fffbe0); box-shadow: 0 0 14px #ff6a20; animation: spPulse .4s infinite alternate; }
+  @keyframes spPulse { from { filter: brightness(1); } to { filter: brightness(1.6); } }
+  .spbox::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(0,0,0,.7); }
+  .splbl { position: absolute; right: 4px; top: -1px; font-size: 10px; font-weight: 900; color: #fff; text-shadow: 0 0 3px #000; }
+  #superFlash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 30%, rgba(0,0,0,.75) 100%); transition: opacity .15s; }
+  #superFlash.on { opacity: 1; }
+  #superName { position: fixed; left: 0; right: 0; top: 34%; text-align: center; font-size: 54px; font-weight: 900; letter-spacing: 6px; color: #fff; pointer-events: none; opacity: 0;
+    text-shadow: 0 0 18px var(--sc, #ff8a2a), 0 0 40px var(--sc, #ff8a2a), 3px 3px 0 #000; transform: scaleX(1.6); transition: opacity .12s, transform .25s; }
+  #superName.on { opacity: 1; transform: scaleX(1); }
+  .pl.l .fire.ready { background: linear-gradient(90deg, #2a6bff, #8ad0ff, #ffffff); box-shadow: 0 0 8px #5aa0ff; }
+  .wins { display: flex; gap: 5px; } .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #f3e5c8; background: #222; } .dot.on { background: #ffcf3a; box-shadow: 0 0 6px #ffcf3a; }
+  #timerBox { text-align: center; }
+  #timer { font-size: 44px; font-weight: 900; line-height: 1; text-shadow: 0 3px 6px #000; }
+  #destrBox { font-size: 12px; opacity: .9; margin-top: 4px; text-shadow: 0 1px 3px #000; }
+  #destr { color: #ff9a4a; font-weight: 800; }
+  .combo { position: absolute; top: 120px; font-size: 34px; font-weight: 900; font-style: italic; color: #fff; text-shadow: 0 0 10px #ff6a00, 0 3px 4px #000; opacity: 0; }
+  #combo1 { left: 30px; } #combo2 { right: 30px; }
+  .combo.pop { animation: pop 1.2s ease-out; }
+  @keyframes pop { 0% { opacity: 1; transform: scale(1.6); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+  #announce { position: fixed; top: 38%; left: 0; right: 0; text-align: center; font-size: 92px; font-weight: 900; font-style: italic; letter-spacing: 6px; color: #fff6d8;
+    text-shadow: 0 0 24px #ff7a1a, 0 6px 0 #a3360c, 0 10px 20px #000; opacity: 0; pointer-events: none; transform: scale(.6); }
+  #announce.show { opacity: 1; transform: scale(1); transition: transform .25s cubic-bezier(.2,1.6,.4,1), opacity .15s; }
+  #camMode { position: fixed; top: 118px; left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: 700; color: #fff; background: rgba(12,12,18,.6); padding: 5px 14px; border-radius: 16px; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 5; }
+  #camMode.on { opacity: 1; }
+  #train { position: fixed; inset: 0; pointer-events: none; z-index: 4; font-family: inherit; }
+  #train .box { position: absolute; background: rgba(12,12,18,.62); color: #eef; border-radius: 10px; padding: 8px 12px; font-size: 13px; line-height: 1.5; }
+  #trLogBox { left: 12px; top: 120px; width: 112px; }
+  #trLog div { font-size: 18px; font-weight: 700; line-height: 1.25; }
+  #trLog div:first-child { color: #ffd76a; }
+  #trLog b { font-size: 14px; color: #8fd3ff; }
+  #trInfo { right: 12px; top: 120px; width: 260px; }
+  #trInfo h4 { margin: 0 0 4px; font-size: 14px; color: #ffd76a; }
+  #trAct { font-size: 20px; font-weight: 800; color: #fff; min-height: 28px; }
+  #trCombo { font-size: 16px; font-weight: 700; color: #ff9b6a; min-height: 22px; }
+  #trDummyBtns span { display: block; opacity: .55; }
+  #trDummyBtns span.on { opacity: 1; color: #8fd3ff; font-weight: 700; }
+  #trMoves { margin-top: 6px; font-size: 12px; opacity: .9; }
+  #fpsBox { position: fixed; right: 10px; bottom: 10px; font: 12px/1.4 monospace; color: #cfe; background: rgba(12,12,18,.55); padding: 3px 8px; border-radius: 6px; pointer-events: none; z-index: 5; }
+  #over { background: linear-gradient(to bottom, rgba(10,12,18,0) 45%, rgba(10,12,18,.7)); align-items: end; padding-bottom: 6vh; }   /* see-through: the victory orbit plays behind it */
+  #help { position: fixed; bottom: 12px; left: 12px; font-size: 12.5px; line-height: 1.65; background: rgba(12,12,18,.62); padding: 8px 12px; border-radius: 8px; pointer-events: none; }
+  #help b { color: #ffb36a; } #help .k { display: inline-block; min-width: 18px; padding: 0 4px; border: 1px solid #998; border-radius: 3px; text-align: center; margin-right: 2px; font-size: 11.5px; }
+  /* menu */
+  .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(10,12,18,.35), rgba(10,12,18,.85)); z-index: 10; }
+  .panel { width: min(980px, 94vw); text-align: center; }
+  h1 { margin: 0; font-size: 64px; font-weight: 900; font-style: italic; letter-spacing: 4px; color: #fff3d4; text-shadow: 0 0 22px #ff6a1a, 0 6px 0 #9a2f0a, 0 12px 24px #000; }
+  h2 { margin: 2px 0 22px; font-weight: 700; letter-spacing: 10px; color: #ffc98a; text-shadow: 0 2px 6px #000; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-bottom: 18px; }
+  .side { background: rgba(20,20,28,.7); border: 1px solid #ffffff22; border-radius: 14px; padding: 12px; }
+  .side h3 { margin: 0 0 8px; letter-spacing: 3px; }
+  .chars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card { cursor: pointer; border: 2px solid transparent; border-radius: 10px; background: #e9e5df; overflow: hidden; transition: transform .12s; }
+  .card:hover { transform: translateY(-3px); }
+  .card.sel { border-color: #ffb23a; box-shadow: 0 0 16px #ff9a2a; }
+  .card .pic { height: 170px; background-size: 300% auto; background-repeat: no-repeat; background-position: 0% 58%; }
+  .card .lbl { background: #1a1a20; padding: 6px; font-weight: 800; letter-spacing: 2px; }
+  .card .sub { font-size: 11px; opacity: .75; font-weight: 400; letter-spacing: 0; }
+  .opts { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .opt { display: flex; gap: 6px; align-items: center; background: rgba(20,20,28,.7); padding: 8px 12px; border-radius: 10px; }
+  .opt span { margin-right: 4px; opacity: .8; }
+  button { font-family: inherit; cursor: pointer; }
+  .tg { background: #2a2a34; color: #eee; border: 1px solid #555; border-radius: 6px; padding: 6px 12px; font-size: 14px; }
+  .tg.sel { background: #ff8a2a; color: #1a0e04; border-color: #ffc27a; font-weight: 800; }
+  .big { background: linear-gradient(180deg, #ffb23a, #e2561a); color: #1d0b02; border: none; border-radius: 12px; padding: 14px 54px; font-size: 26px; font-weight: 900; letter-spacing: 6px; box-shadow: 0 6px 0 #8a2a08, 0 10px 24px #000a; }
+  .big:active { transform: translateY(3px); box-shadow: 0 3px 0 #8a2a08; }
+  .small { background: #2a2a34; color: #eee; border: 1px solid #777; border-radius: 8px; padding: 10px 22px; font-size: 16px; margin: 6px; }
+  .keys { margin-top: 16px; font-size: 13px; opacity: .85; line-height: 1.7; }
+  .keys b { color: #ffb36a; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="loading">建造港灣城市中…</div>
+
+<div id="hud" class="hide">
+  <div class="bars">
+    <div class="pl l"><div class="name" id="n1">P1</div><div class="hpbox"><div class="lag" id="lag1"></div><div class="hp" id="hp1"></div></div>
+      <div class="firebox"><div class="fire" id="fire1"></div></div><div class="spbox"><div class="sp" id="sp1"></div><div class="splbl" id="spl1"></div></div><div class="wins" id="w1"></div></div>
+    <div id="timerBox"><div id="timer">99</div><div id="destrBox">城市破壞 <span id="destr">0%</span></div></div>
+    <div class="pl r"><div class="name" id="n2">P2</div><div class="hpbox"><div class="lag" id="lag2"></div><div class="hp" id="hp2"></div></div>
+      <div class="firebox"><div class="fire" id="fire2"></div></div><div class="spbox"><div class="sp" id="sp2"></div><div class="splbl" id="spl2"></div></div><div class="wins" id="w2"></div></div>
+  </div>
+  <div class="combo" id="combo1"></div><div class="combo" id="combo2"></div>
+  <div id="help">
+    <b>P1</b>　<span class="k">←</span><span class="k">→</span>前後走（前＝朝對手，前前＝跑，後後＝後跳步）　<span class="k">↑</span>往畫面內側閃身（按住＝繞著對手走）　<span class="k">↓</span>蹲（↓↓＝往外側閃身）　<span class="k">Space</span>跳（輕點＝小跳）　<span class="k">A</span>輕拳　<span class="k">S</span>重拳　<span class="k">D</span>輕腳　<span class="k">F</span>重腳　<b>距離遠</b>（約 100 m 以上）＝方向鍵自由在城市裡跑，靠近自動切回對戰<br>
+    <b>防禦</b>　對手出招時按住「後」＝站防、按住「後下」＝蹲防（下段要蹲防、跳攻擊要站防）　<b>翻滾</b> A+D（後＋A+D 後滾）　<b>吹飛</b> S+F　<b>投</b> 貼身 前/後＋S 或 F（被投瞬間按 S 或 F 拆投）<br>
+    <b>蹲攻</b> ↓＋A/S/D/F（↓＋F 尾掃下段）　<b>必殺</b> ↓↘→＋拳 噴火　→↓↘＋拳 昇龍拳　↓↙←＋腳 迴旋尾　<b>超必殺</b> ↓↘→↓↘→＋拳 亂舞(1格)　＋腳 火柱(2格)　空中拳＝重壓砸地・空中腳＝飛踢<br>
+    <span class="k">C</span> 切換視角　<span class="k">`</span> FPS　<span class="k">Esc</span> 暫停　<span class="k">H</span> 隱藏說明　<b>P2</b> <span class="k">I</span><span class="k">J</span><span class="k">K</span><span class="k">L</span> 方向　<span class="k">Num0</span>跳　<span class="k">Num7</span>輕拳　<span class="k">Num8</span>重拳　<span class="k">Num4</span>輕腳　<span class="k">Num5</span>重腳（手把 X/Y/A/B＝輕拳/重拳/輕腳/重腳，LB/RB 跳）
+  </div>
+</div>
+<div id="announce"></div>
+<div id="camMode"></div><div id="fpsBox"></div>
+<div id="train" class="hide">
+  <div class="box" id="trLogBox"><h4 style="margin:0 0 4px;font-size:13px;color:#ffd76a">輸入紀錄</h4><div id="trLog"></div></div>
+  <div class="box" id="trInfo">
+    <h4>練習模式</h4>
+    <div>剛出的招：</div><div id="trAct"></div>
+    <div id="trCombo"></div>
+    <div style="margin-top:6px">對手（按數字鍵切換）：<b id="trDummy"></b></div>
+    <div id="trDummyBtns"><span data-m="0">1 站著不動</span><span data-m="1">2 自動防禦（高低都擋）</span><span data-m="2">3 只會站防（練下段）</span><span data-m="3">4 一直跳（練對空）</span><span data-m="4">5 電腦對打</span></div>
+    <div style="margin-top:4px">R 重置位置・體力自動回滿・氣永遠滿</div>
+    <div id="trMoves"><b>招式表</b>（→＝朝對手；A 輕拳 S 重拳 D 輕腳 F 重腳）<br>↓↘→＋拳 噴火<br>→↓↘＋拳 昇龍拳<br>↓↙←＋腳 迴旋尾<br>↓↘→↓↘→＋拳 亂舞技<br>↓↘→↓↘→＋腳 火柱大招<br>S＋F 吹飛・A＋D 翻滾<br>貼身 前/後＋S/F 投<br>↓＋F 尾掃（下段）・↓＋S 對空<br>↑ 閃身・↓↓ 外閃・按住↑ 繞圈</div>
+  </div>
+</div>
+<div id="superFlash"></div><div id="superName"></div>
+
+<div id="menu" class="overlay">
+  <div class="panel">
+    <h1>MONSTER FIGHT</h1>
+    <h2>怪獸港灣大亂鬥</h2>
+    <div class="cards">
+      <div class="side"><h3 style="color:var(--c1)">玩家 1</h3><div class="chars">
+        <div class="card" data-g="p1" data-v="cat"><div class="pic" style="background-image:url('./assets/portraits/CatZilla 藍灰岩鰭三視圖.png')"></div><div class="lbl">貓吉拉<div class="sub">重拳・長射程藍焰</div></div></div>
+        <div class="card" data-g="p1" data-v="mouse"><div class="pic" style="background-image:url('./assets/portraits/王者鼠多拉三視圖.png')"></div><div class="lbl">王者鼠多拉<div class="sub">三頭三道火・可滑翔</div></div></div>
+      </div></div>
+      <div class="side"><h3 style="color:var(--c2)">對手</h3><div class="chars">
+        <div class="card" data-g="p2" data-v="cat"><div class="pic" style="background-image:url('./assets/portraits/CatZilla 藍灰岩鰭三視圖.png')"></div><div class="lbl">貓吉拉<div class="sub">重拳・長射程藍焰</div></div></div>
+        <div class="card" data-g="p2" data-v="mouse"><div class="pic" style="background-image:url('./assets/portraits/王者鼠多拉三視圖.png')"></div><div class="lbl">王者鼠多拉<div class="sub">三頭三道火・可滑翔</div></div></div>
+      </div></div>
+    </div>
+    <div class="opts">
+      <div class="opt"><span>場景</span><button class="tg" data-stage="yangmei">楊梅（真實市區）</button><button class="tg" data-stage="harbour">港灣城市</button></div>
+      <div class="opt"><span>模式</span><button class="tg" data-g="mode" data-v="cpu">單人 VS 電腦</button><button class="tg" data-g="mode" data-v="2p">雙人對戰</button><button class="tg" data-g="mode" data-v="demo">電腦對打觀戰</button><button class="tg" data-g="mode" data-v="train">練習模式</button></div>
+      <div class="opt"><span>電腦難度</span><button class="tg" data-g="diff" data-v="easy">簡單</button><button class="tg" data-g="diff" data-v="normal">普通</button><button class="tg" data-g="diff" data-v="hard">困難</button></div>
+    </div>
+    <button class="big" id="start">開 戰</button>
+    <div class="keys">操作：<b>方向鍵</b> 移動 ‧ <b>A</b> 輕拳 ‧ <b>S</b> 重拳 ‧ <b>D</b> 輕腳 ‧ <b>F</b> 重腳 ‧ <b>Space</b> 跳 ‧ <b>↑</b> 閃身 ‧ <b>↓</b> 蹲 ‧ 按「後」防禦 ‧ 距離遠時自由跑地圖 — 所有攻擊、翻滾、跳躍落地、被打飛都會破壞場景</div>
+  </div>
+</div>
+
+<div id="pause" class="overlay hide"><div class="panel"><h1 style="font-size:48px">暫停</h1><br>
+  <button class="small" id="pResume">繼續</button><button class="small" id="pRestart">重新開始</button><button class="small" id="pRebuild">重建城市</button><button class="small" id="pMenu">回主選單</button></div></div>
+<div id="over" class="overlay hide"><div class="panel"><h1 id="overTitle" style="font-size:56px">WINNER</h1><h2 id="overStats"></h2>
+  <button class="small" id="rematch">再戰一場</button><button class="small" id="toMenu">回主選單</button></div></div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
