@@ -96,6 +96,35 @@
   .small { background: #2a2a34; color: #eee; border: 1px solid #777; border-radius: 8px; padding: 10px 22px; font-size: 16px; margin: 6px; }
   .keys { margin-top: 16px; font-size: 13px; opacity: .85; line-height: 1.7; }
   .keys b { color: #ffb36a; }
+  /* 手機 / 小螢幕：選單可捲動、不裁切（內容比螢幕高時從上方排起） */
+  #menu, #pause, #over { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: max(12px, env(safe-area-inset-top)) 0 max(12px, env(safe-area-inset-bottom)); box-sizing: border-box; }
+  #menu .panel, #pause .panel, #over .panel { margin: auto; }
+  #menu { place-items: start center; display: flex; }
+  @media (max-width: 760px), (max-height: 560px) {
+    h1 { font-size: clamp(30px, 9vw, 48px); letter-spacing: 2px; }
+    h2 { font-size: 16px; letter-spacing: 5px; margin-bottom: 12px; }
+    .cards { gap: 10px; margin-bottom: 12px; }
+    .side { padding: 8px; }
+    .side h3 { font-size: 15px; margin-bottom: 6px; }
+    .card .pic { height: 96px; }
+    .card .lbl { padding: 4px; font-size: 13px; letter-spacing: 1px; }
+    .opts { gap: 8px; margin-bottom: 12px; }
+    .opt { flex-wrap: wrap; justify-content: center; padding: 6px 8px; }
+    .opt span { width: 100%; margin: 0 0 2px; font-size: 13px; }
+    .tg { padding: 8px 10px; font-size: 13px; }
+    .big { padding: 12px 40px; font-size: 22px; }
+    .keys { font-size: 12px; margin-top: 10px; }
+    #announce { font-size: 56px; }
+    #help { display: none; }
+  }
+  @media (max-width: 520px) {
+    .cards { grid-template-columns: 1fr; }
+    .card .pic { height: 84px; }
+  }
+  @media (max-height: 560px) and (min-width: 521px) {
+    .card .pic { height: 64px; }
+    h2 { margin-bottom: 6px; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -120,7 +149,7 @@
     <b>P1</b>　<span class="k">←</span><span class="k">→</span>前後走（前＝朝對手，前前＝跑，後後＝後跳步）　<span class="k">↑</span>往畫面內側閃身（按住＝繞著對手走）　<span class="k">↓</span>蹲（↓↓＝往外側閃身）　<span class="k">Space</span>跳（輕點＝小跳）　<span class="k">A</span>輕拳　<span class="k">S</span>重拳　<span class="k">D</span>輕腳　<span class="k">F</span>重腳　<b>距離遠</b>（約 100 m 以上）＝方向鍵自由在城市裡跑，靠近自動切回對戰<br>
     <b>防禦</b>　對手出招時按住「後」＝站防、按住「後下」＝蹲防（下段要蹲防、跳攻擊要站防）　<b>翻滾</b> A+D（後＋A+D 後滾）　<b>吹飛</b> S+F　<b>投</b> 貼身 前/後＋S 或 F（被投瞬間按 S 或 F 拆投）<br>
     <b>蹲攻</b> ↓＋A/S/D/F（↓＋F 尾掃下段）　<b>必殺</b> ↓↘→＋拳 噴火　→↓↘＋拳 昇龍拳　↓↙←＋腳 迴旋尾　<b>超必殺</b> ↓↘→↓↘→＋拳 亂舞(1格)　＋腳 火柱(2格)　空中拳＝重壓砸地・空中腳＝飛踢<br>
-    <span class="k">C</span> 切換視角　<span class="k">`</span> FPS　<span class="k">Esc</span> 暫停　<span class="k">H</span> 隱藏說明　<b>P2</b> <span class="k">I</span><span class="k">J</span><span class="k">K</span><span class="k">L</span> 方向　<span class="k">Num0</span>跳　<span class="k">Num7</span>輕拳　<span class="k">Num8</span>重拳　<span class="k">Num4</span>輕腳　<span class="k">Num5</span>重腳（手把 X/Y/A/B＝輕拳/重拳/輕腳/重腳，LB/RB 跳）
+    <span class="k">C</span> 切換視角　<span class="k">`</span> FPS　<span class="k">Esc</span> 暫停　<span class="k">H</span> 隱藏說明　（手把 X/Y/A/B＝輕拳/重拳/輕腳/重腳，LB/RB 跳）
   </div>
 </div>
 <div id="announce"></div>
@@ -155,7 +184,7 @@
     </div>
     <div class="opts">
       <div class="opt"><span>場景</span><button class="tg" data-stage="yangmei">楊梅（真實市區）</button><button class="tg" data-stage="harbour">港灣城市</button></div>
-      <div class="opt"><span>模式</span><button class="tg" data-g="mode" data-v="cpu">單人 VS 電腦</button><button class="tg" data-g="mode" data-v="2p">雙人對戰</button><button class="tg" data-g="mode" data-v="demo">電腦對打觀戰</button><button class="tg" data-g="mode" data-v="train">練習模式</button></div>
+      <div class="opt"><span>模式</span><button class="tg" data-g="mode" data-v="cpu">單人 VS 電腦</button><button class="tg" data-g="mode" data-v="demo">電腦對打觀戰</button><button class="tg" data-g="mode" data-v="train">練習模式</button></div>
       <div class="opt"><span>電腦難度</span><button class="tg" data-g="diff" data-v="easy">簡單</button><button class="tg" data-g="diff" data-v="normal">普通</button><button class="tg" data-g="diff" data-v="hard">困難</button></div>
     </div>
     <button class="big" id="start">開 戰</button>
@@ -169,5 +198,6 @@
   <button class="small" id="rematch">再戰一場</button><button class="small" id="toMenu">回主選單</button></div></div>
 
 <script type="module" src="./js/main.js"></script>
+<script type="module" src="./js/touch.js"></script>
 </body>
 </html>

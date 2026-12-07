@@ -9,7 +9,7 @@ import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { FX } from './particles.js';
 import { World, ARENA, preloadProps } from './world.js';
 import { Fighter, STATS, ROAM_MAX } from './fighter.js';
-import { Input, MAP1, MAP2, makeIntent } from './input.js';
+import { Input, MAP1, makeIntent } from './input.js';
 import { AI } from './ai.js';
 import { initAudio, sfx } from './audio.js';
 import { SuperFX } from './supers.js';
@@ -258,7 +258,7 @@ function spawnFighters() {
   if (env) for (const f of game.fighters) { f.light.distance *= UNIT; f.light.decay = 1; }
   const [a, b] = game.fighters;
   ctxs[0] = { opp: b, world, fx, game }; ctxs[1] = { opp: a, world, fx, game };
-  game.ais = [game.mode === 'demo' ? new AI(game.diff) : null, game.mode === '2p' ? null : game.mode === 'train' ? new Dummy() : new AI(game.diff)];
+  game.ais = [game.mode === 'demo' ? new AI(game.diff) : null, game.mode === 'train' ? new Dummy() : new AI(game.diff)];
   $('train').classList.toggle('hide', game.mode !== 'train');
   $('n1').textContent = a.name; $('n2').textContent = b.name;
 }
@@ -557,7 +557,7 @@ function frame(manual) {
       if (live) {
         if (game.ais[i]) intent = game.ais[i].update(sim, f, fs[1 - i]);
         else {
-          intent = input.read(i, game.mode === '2p' ? (i === 0 ? MAP1 : MAP2) : MAP1, camRight, camFwd, game.mode === '2p' ? i : 0);
+          intent = input.read(i, MAP1, camRight, camFwd, 0);
           f.feed(intent, performance.now() / 1000, fs[1 - i], camRight);   // KOF command reader runs every frame (also through hit-stop)
         }
       }
@@ -676,6 +676,6 @@ await preloadBodies();
 await preloadCatZilla();
 $('loading').remove();
 requestAnimationFrame(tick);
-{ const a = sessionStorage.getItem('mf_auto'); if (a) { sessionStorage.removeItem('mf_auto'); const o = JSON.parse(a); for (const k of ['p1', 'p2', 'mode', 'diff']) { game[k] = o[k]; selectBtn(k, o[k]); } startMatch(); } }
+{ const a = sessionStorage.getItem('mf_auto'); if (a) { sessionStorage.removeItem('mf_auto'); const o = JSON.parse(a); if (o.mode === '2p') o.mode = 'cpu'; for (const k of ['p1', 'p2', 'mode', 'diff']) { game[k] = o[k]; selectBtn(k, o[k]); } startMatch(); } }
 // debug handle
 window.__game = { env, STAGE, setTimeOfDay, grade, step: () => frame(true), game, world, fx, camera, renderer, composer, scene, sun, bloom, superFX };
